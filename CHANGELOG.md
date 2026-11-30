@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.1] - 2026-11-29
+
+### Changed
+
+- Release: package and lockfile versions are now 2.10.1.
+
+- Equipment (equipment): the dialog that shows the new API key of an Edge Gateway tells to link the Edge in its dashboard (`https://<Edge address>/dashboard/`) with the identifier as DEVICE ID and the key as API KEY, and the confirmation to regenerate the key says that the Edge unlinks itself until it is linked again with the new one. Since QualiTrack Edge Service 2.0.0 the Edge no longer reads `CLOUD_DEVICE_ID` and `CLOUD_API_KEY` from its `.env`, which the front still told to set (#135).
+
 ## [2.10.0] - 2026-11-28
 
 ### Added
