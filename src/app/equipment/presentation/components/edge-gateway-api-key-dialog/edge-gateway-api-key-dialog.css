@@ -30,10 +30,6 @@ dt {
   text-transform: uppercase;
 }
 
-dt code {
-  text-transform: none;
-}
-
 dd {
   display: flex;
   align-items: center;

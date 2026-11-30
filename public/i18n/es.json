@@ -2118,7 +2118,7 @@
       "unknown": "No se pudo consultar el estado de la API key.",
       "generate": "Generar API key",
       "regenerate": "Regenerar API key",
-      "regenerate-confirm": "La API key actual dejará de funcionar al instante y el Edge Gateway necesitará la nueva en CLOUD_API_KEY. ¿Regenerarla?",
+      "regenerate-confirm": "La API key actual dejará de funcionar al instante: el Edge se desvinculará y habrá que vincularlo de nuevo en su dashboard con la nueva. ¿Regenerarla?",
       "requires-location": "Ubica el Edge Gateway en un ambiente para generar su API key.",
       "requires-operational": "El Edge Gateway debe estar operativo para generar su API key.",
       "dialog": {
@@ -2128,7 +2128,7 @@
         "key": "API key",
         "copy": "Copiar",
         "copied": "Copiado al portapapeles.",
-        "hint": "Coloca ambos valores en el archivo .env del Edge Gateway.",
+        "hint": "Para vincular el Edge, abre su dashboard en https://<dirección del Edge>/dashboard/ e ingresa el identificador como DEVICE ID y la API key como API KEY.",
         "close": "Ya la copié"
       }
     }
