@@ -49,7 +49,7 @@ type CopiedField = 'sensorExternalId' | 'apiKey';
 
       <dl>
         <div>
-          <dt>{{ 'edge-gateway.api-key.dialog.device-id' | translate }} <code>CLOUD_DEVICE_ID</code></dt>
+          <dt>{{ 'edge-gateway.api-key.dialog.device-id' | translate }}</dt>
           <dd>
             <code>{{ data.sensorExternalId }}</code>
             <button
@@ -57,14 +57,18 @@ type CopiedField = 'sensorExternalId' | 'apiKey';
               type="button"
               (click)="copy('sensorExternalId')"
               [matTooltip]="'edge-gateway.api-key.dialog.copy' | translate"
-              [attr.aria-label]="('edge-gateway.api-key.dialog.copy' | translate) + ' CLOUD_DEVICE_ID'"
+              [attr.aria-label]="
+                ('edge-gateway.api-key.dialog.copy' | translate) +
+                ' ' +
+                ('edge-gateway.api-key.dialog.device-id' | translate)
+              "
             >
               <mat-icon>{{ copied() === 'sensorExternalId' ? 'check' : 'content_copy' }}</mat-icon>
             </button>
           </dd>
         </div>
         <div>
-          <dt>{{ 'edge-gateway.api-key.dialog.key' | translate }} <code>CLOUD_API_KEY</code></dt>
+          <dt>{{ 'edge-gateway.api-key.dialog.key' | translate }}</dt>
           <dd>
             <code>{{ data.apiKey }}</code>
             <button
@@ -72,7 +76,11 @@ type CopiedField = 'sensorExternalId' | 'apiKey';
               type="button"
               (click)="copy('apiKey')"
               [matTooltip]="'edge-gateway.api-key.dialog.copy' | translate"
-              [attr.aria-label]="('edge-gateway.api-key.dialog.copy' | translate) + ' CLOUD_API_KEY'"
+              [attr.aria-label]="
+                ('edge-gateway.api-key.dialog.copy' | translate) +
+                ' ' +
+                ('edge-gateway.api-key.dialog.key' | translate)
+              "
             >
               <mat-icon>{{ copied() === 'apiKey' ? 'check' : 'content_copy' }}</mat-icon>
             </button>

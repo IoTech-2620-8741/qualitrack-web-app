@@ -14,9 +14,9 @@
  * ```
  */
 export interface EdgeGatewayApiKey {
-  /** The identifier of the Edge Gateway, set as `CLOUD_DEVICE_ID` in the Edge. */
+  /** The identifier of the Edge Gateway, entered as DEVICE ID in the dashboard of the Edge. */
   sensorExternalId: string;
 
-  /** The API key, set as `CLOUD_API_KEY` in the Edge. */
+  /** The API key, entered as API KEY in the dashboard of the Edge. */
   apiKey: string;
 }
