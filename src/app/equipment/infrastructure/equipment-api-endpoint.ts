@@ -8,6 +8,7 @@ import { EquipmentResource, EquipmentsResponse } from './equipment-response';
 import { EquipmentAssembler } from './equipment-assembler';
 import {
   AssignDeviceRequest,
+  AssignEdgeGatewayRequest,
   AssignEquipmentRequest,
   ChangeEquipmentStatusRequest,
   RegisterEquipmentRequest,
@@ -170,6 +171,38 @@ export class EquipmentApiEndpoint extends BaseApiEndpoint<
   }
 
   /**
+   * Chooses the Edge Gateway of the environment that serves an IoT device (TS111).
+   *
+   * @param laboratoryId - The identifier of the laboratory.
+   * @param environmentId - The identifier of the environment where the device and the Edge Gateway are located.
+   * @param deviceId - The identifier of the IoT device.
+   * @param request - The Edge Gateway that serves the device.
+   * @returns An observable that emits the device with its Edge Gateway.
+   */
+  assignEdgeGateway(laboratoryId: number, environmentId: number, deviceId: number,
+                    request: AssignEdgeGatewayRequest): Observable<Equipment> {
+    return this.http.put<EquipmentResource>(this.deviceEdgeGateway(laboratoryId, environmentId, deviceId), request).pipe(
+      map((resource) => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError('Failed to choose the Edge Gateway of the IoT device')),
+    );
+  }
+
+  /**
+   * Leaves an IoT device without an Edge Gateway (TS111).
+   *
+   * @param laboratoryId - The identifier of the laboratory.
+   * @param environmentId - The identifier of the environment where the device is located.
+   * @param deviceId - The identifier of the IoT device.
+   * @returns An observable that emits the device without an Edge Gateway.
+   */
+  releaseEdgeGateway(laboratoryId: number, environmentId: number, deviceId: number): Observable<Equipment> {
+    return this.http.delete<EquipmentResource>(this.deviceEdgeGateway(laboratoryId, environmentId, deviceId)).pipe(
+      map((resource) => this.assembler.toEntityFromResource(resource)),
+      catchError(this.handleError('Failed to leave the IoT device without an Edge Gateway')),
+    );
+  }
+
+  /**
    * Registers a change of operational status of an equipment located in an environment.
    *
    * @param laboratoryId - The identifier of the laboratory.
@@ -216,5 +249,18 @@ export class EquipmentApiEndpoint extends BaseApiEndpoint<
    */
   private environmentEquipment(laboratoryId: number, environmentId: number): string {
     return `${this.environment(laboratoryId, environmentId)}${environment.equipmentEndpointPath}`;
+  }
+
+  /**
+   * Builds the URL of the Edge Gateway of an IoT device of an environment.
+   *
+   * @param laboratoryId - The identifier of the laboratory.
+   * @param environmentId - The identifier of the environment.
+   * @param deviceId - The identifier of the IoT device.
+   * @returns The URL of the Edge Gateway that serves the device.
+   */
+  private deviceEdgeGateway(laboratoryId: number, environmentId: number, deviceId: number): string {
+    return `${this.environment(laboratoryId, environmentId)}${environment.iotDevicesEndpointPath}/${deviceId}`
+      + environment.iotDeviceEdgeGatewayEndpointPath;
   }
 }

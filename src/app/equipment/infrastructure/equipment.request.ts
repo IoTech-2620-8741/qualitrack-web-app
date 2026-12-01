@@ -112,6 +112,14 @@ export interface AssignDeviceRequest {
 }
 
 /**
+ * Body of `PUT .../environments/{environmentId}/iot-devices/{deviceId}/edge-gateway` (TS111).
+ */
+export interface AssignEdgeGatewayRequest {
+  /** The identifier of the Edge Gateway of the environment that serves the IoT device. */
+  edgeGatewayId: number;
+}
+
+/**
  * Body of `POST .../equipments/{equipmentId}/status-changes` (TS34).
  *
  * @example

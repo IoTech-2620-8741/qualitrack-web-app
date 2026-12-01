@@ -1,4 +1,5 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
@@ -13,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 
 import { EquipmentStore } from '../../../application/equipment.store';
 import { IOT_DEVICE_TYPES, IotDeviceType } from '../../../domain/model/iot-device-type';
+import { MAX_DEVICES_PER_EDGE_GATEWAY } from '../../../domain/model/edge-gateway-coverage.entity';
 import { codeValidator } from '../../../../shared/presentation/validators/code.validator';
 import { notBlankValidator } from '../../../../shared/presentation/validators/not-blank.validator';
 
@@ -39,7 +41,7 @@ export const FIRMWARE_VERSION = /^v?\d+(\.\d+){1,3}([-+][0-9A-Za-z.-]+)?$/;
 
 /**
  * Registers an ESP32 environmental device or container monitor and, optionally, the environment
- * where it is installed (US51-US54).
+ * where it is installed (US51-US54) and the Edge Gateway of that environment that serves it (US114).
  */
 @Component({
   selector: 'app-device-form',
@@ -66,9 +68,13 @@ export class DeviceForm implements OnInit {
 
   private readonly router = inject(Router);
 
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly store = inject(EquipmentStore);
 
   protected readonly deviceTypes = IOT_DEVICE_TYPES;
+
+  protected readonly maxDevicesPerGateway = MAX_DEVICES_PER_EDGE_GATEWAY;
 
   protected readonly form = this.fb.group({
     deviceType: this.fb.nonNullable.control<IotDeviceType>(
@@ -103,10 +109,19 @@ export class DeviceForm implements OnInit {
       Validators.maxLength(50),
     ]),
     environmentId: this.fb.control<number | null>(null),
+    edgeGatewayId: this.fb.control<number | null>(null),
   });
 
   constructor() {
     this.store.clearMessages();
+    // The Edge Gateway belongs to the environment: another environment starts without one, or with its only
+    // Edge Gateway that has room.
+    this.form.controls.environmentId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((environmentId) => {
+        const withRoom = this.store.edgeGatewaysIn(environmentId).filter((gateway) => !this.isFull(gateway.id));
+        this.form.controls.edgeGatewayId.setValue(withRoom.length === 1 ? withRoom[0].id : null);
+      });
   }
 
   ngOnInit(): void {
@@ -127,18 +142,27 @@ export class DeviceForm implements OnInit {
     );
   }
 
+  /** An Edge Gateway takes no more devices once it serves `MAX_DEVICES_PER_EDGE_GATEWAY` (US114). */
+  protected isFull(gatewayId: number): boolean {
+    return this.store.edgeGatewayLoad(gatewayId) >= MAX_DEVICES_PER_EDGE_GATEWAY;
+  }
+
   protected async onSave(): Promise<void> {
     // The button stays usable; pressing it with something missing points at what is missing
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    const { environmentId, ...command } = this.form.getRawValue();
-    const device = await this.store.registerDevice(command, environmentId);
+    const { environmentId, edgeGatewayId, ...command } = this.form.getRawValue();
+    const device = await this.store.registerDevice(command, environmentId, environmentId === null ? null : edgeGatewayId);
     if (!device) return;
-    // A device whose association failed is still registered: its detail explains why and lets it be located again.
+    // A device whose association or Edge Gateway failed is still registered: its detail explains why and lets it
+    // be located or served again.
     const locationError =
-      environmentId !== null && device.environmentId === null ? this.store.error() : null;
+      (environmentId !== null && device.environmentId === null)
+      || (environmentId !== null && edgeGatewayId !== null && device.edgeGatewayId !== edgeGatewayId)
+        ? this.store.error()
+        : null;
     await this.router.navigate(['/equipments', device.id], {
       state: { locationError },
     });

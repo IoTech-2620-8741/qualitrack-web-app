@@ -15,9 +15,9 @@ import { TablePaginator, paginate } from '../../../../shared/presentation/compon
  * What is located in an environment: its Edge Gateways, IoT devices and equipment (US46, US52, US54).
  *
  * @remarks
- * The user only locates devices and Edge Gateways in the environment; the cloud works out which
- * Edge Gateway serves each device. This view shows that result and warns when there are devices
- * that no Edge Gateway serves, because they send no telemetry until another one is located.
+ * The user locates devices and Edge Gateways in the environment and chooses the Edge Gateway that serves each
+ * device in its detail (US114). This view shows which Edge Gateway serves each device and warns when there are
+ * devices that no operational Edge Gateway serves, because they send no telemetry until one is chosen.
  */
 @Component({
   selector: 'app-environment-equipment',
@@ -123,5 +123,16 @@ export class EnvironmentEquipment implements OnInit {
    */
   protected gatewayStatus(equipmentId: number): string | null {
     return this.located().find((item) => item.id === equipmentId)?.status ?? null;
+  }
+
+  /**
+   * Names the Edge Gateway of the environment that serves an IoT device.
+   *
+   * @param device - An IoT device of the environment.
+   * @returns The name of its Edge Gateway, or `null` when no Edge Gateway of the environment serves it.
+   */
+  protected edgeGatewayOf(device: Equipment): Equipment | null {
+    if (device.edgeGatewayId === null) return null;
+    return this.located().find((item) => item.isEdgeGateway && item.id === device.edgeGatewayId) ?? null;
   }
 }

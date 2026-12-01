@@ -1,4 +1,9 @@
 /**
+ * Number of IoT devices one Edge Gateway serves at most; the platform refuses one more (US114).
+ */
+export const MAX_DEVICES_PER_EDGE_GATEWAY = 15;
+
+/**
  * Edge Gateway of an environment with the number of IoT devices it serves.
  *
  * @example
@@ -29,9 +34,9 @@ export interface EdgeGatewayLoad {
  * How the Edge Gateways of an environment cover its IoT devices.
  *
  * @remarks
- * The user only locates devices and Edge Gateways in an environment; the cloud works out which
- * Edge Gateway serves each device. Every Edge Gateway serves a limited number of devices, so the
- * devices left over when the Edge Gateways are full send no telemetry until another one is located.
+ * The user chooses the Edge Gateway of its environment that serves each IoT device (US114). Every Edge Gateway
+ * serves a limited number of devices, and a device without an operational Edge Gateway sends no telemetry until one
+ * is chosen.
  *
  * @example
  * ```typescript

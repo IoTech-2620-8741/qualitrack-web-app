@@ -103,6 +103,28 @@
       <mat-hint>{{ 'device-form.hints.environment' | translate }}</mat-hint>
     </mat-form-field>
 
+    @if (form.controls.environmentId.value !== null) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'edge-gateway-choice.field' | translate }}</mat-label>
+        <mat-select formControlName="edgeGatewayId">
+          <mat-option [value]="null">{{ 'edge-gateway-choice.none' | translate }}</mat-option>
+          @for (gateway of store.edgeGatewaysIn(form.controls.environmentId.value); track gateway.id) {
+            <mat-option [value]="gateway.id" [disabled]="isFull(gateway.id)">
+              {{ gateway.name }} ({{ gateway.sensorExternalId }}) ·
+              {{ 'edge-gateway-choice.load' | translate: { count: store.edgeGatewayLoad(gateway.id), max: maxDevicesPerGateway } }}
+            </mat-option>
+          }
+        </mat-select>
+        <mat-hint>
+          @if (store.edgeGatewaysIn(form.controls.environmentId.value).length === 0) {
+            {{ 'edge-gateway-choice.no-gateways' | translate }}
+          } @else {
+            {{ 'edge-gateway-choice.hint' | translate: { max: maxDevicesPerGateway } }}
+          }
+        </mat-hint>
+      </mat-form-field>
+    }
+
     <div class="actions full-width">
       <a mat-button routerLink="/equipments">{{ 'common.cancel' | translate }}</a>
 

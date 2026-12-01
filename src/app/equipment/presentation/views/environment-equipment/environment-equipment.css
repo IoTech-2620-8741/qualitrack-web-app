@@ -148,6 +148,12 @@ h1 mat-icon {
   color: var(--qt-warning-text);
 }
 
+/* An IoT device that no Edge Gateway serves sends no telemetry (US114) */
+.data-table .warning {
+  color: var(--qt-warning-text);
+  font-weight: 600;
+}
+
 .lead {
   margin: 0 0 24px;
   font-size: 14px;

@@ -3,7 +3,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
+import { Router } from '@angular/router';
 import { EquipmentStore } from '../../../application/equipment.store';
+import { Equipment } from '../../../domain/model/equipment.entity';
 import { DeviceForm } from './device-form';
 
 describe('DeviceForm', () => {
@@ -16,7 +18,15 @@ describe('DeviceForm', () => {
     vi.spyOn(TestBed.inject(EquipmentStore), 'loadEnvironments').mockResolvedValue(undefined as never);
     const fixture = TestBed.createComponent(DeviceForm);
     fixture.detectChanges();
-    return (fixture.componentInstance as unknown as { form: import('@angular/forms').FormGroup }).form;
+    component = fixture.componentInstance as unknown as Testable;
+    return component.form;
+  }
+
+  type Testable = { form: import('@angular/forms').FormGroup; onSave(): Promise<void> };
+  let component: Testable;
+
+  function save(): Promise<void> {
+    return component.onSave();
   }
 
   const valid = {
@@ -27,7 +37,50 @@ describe('DeviceForm', () => {
     model: 'ESP32',
     firmwareVersion: '1.2.3',
     environmentId: null,
+    edgeGatewayId: null,
   };
+
+  function gateway(id: number): Equipment {
+    return new Equipment({
+      id, labId: 1, environmentId: 5, name: `Edge Gateway ${id}`, type: 'EDGE_GATEWAY', model: 'Raspberry Pi 4',
+      serialNumber: `RPI-${id}`, status: 'OPERATIONAL', deviceType: null, sensorExternalId: `EDGE-${id}`,
+      firmwareVersion: null, createdAt: '',
+    });
+  }
+
+  it.each([
+    ['its only Edge Gateway with room', [30], 0, 30],
+    ['no Edge Gateway when it has several', [30, 31], 0, null],
+    ['no Edge Gateway when its only one is full', [30], 15, null],
+  ])('starts a chosen environment on %s', (_case, gateways, load, expected) => {
+    const form = create();
+    const store = TestBed.inject(EquipmentStore);
+    vi.spyOn(store, 'edgeGatewaysIn').mockReturnValue((gateways as number[]).map(gateway));
+    vi.spyOn(store, 'edgeGatewayLoad').mockReturnValue(load as number);
+
+    form.get('environmentId')?.setValue(5);
+
+    expect(form.get('edgeGatewayId')?.value).toBe(expected);
+  });
+
+  it('registers the device with the Edge Gateway chosen for its environment', async () => {
+    const form = create();
+    const store = TestBed.inject(EquipmentStore);
+    vi.spyOn(store, 'edgeGatewaysIn').mockReturnValue([gateway(30), gateway(31)]);
+    vi.spyOn(store, 'edgeGatewayLoad').mockReturnValue(0);
+    const registered = new Equipment({
+      ...gateway(9), type: 'ENVIRONMENTAL_DEVICE', deviceType: 'ENVIRONMENTAL_DEVICE', edgeGatewayId: 31,
+    });
+    const register = vi.spyOn(store, 'registerDevice').mockResolvedValue(registered);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+    form.setValue({ ...valid, environmentId: 5, edgeGatewayId: 31 });
+    await save();
+
+    const { environmentId: _environment, edgeGatewayId: _gateway, ...command } = valid;
+    expect(register).toHaveBeenCalledWith(command, 5, 31);
+    expect(navigate).toHaveBeenCalledWith(['/equipments', 9], { state: { locationError: null } });
+  });
 
   it('accepts valid data, with the firmware optional', () => {
     const form = create();

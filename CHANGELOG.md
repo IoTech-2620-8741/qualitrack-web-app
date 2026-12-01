@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-01
+
+### Changed
+
+- Equipment (equipment): the Edge Gateway that serves each IoT device is chosen by the quality manager among the Edge Gateways of its environment, when the device is registered (preselected when the environment has a single Edge Gateway with room) and in the detail of the device, which also tells whether it is served. Each Edge Gateway lists how many of its 15 devices it serves, a full one cannot be chosen, and the devices of an environment show their Edge Gateway. Before, the platform gave the devices to the Edge Gateways in order of registration, so a second Edge Gateway of an environment received none while the first one had room. **Needs the platform release that adds `PUT`/`DELETE .../environments/{environmentId}/iot-devices/{deviceId}/edge-gateway`.**
+
 ## [3.0.0] - 2026-12-01
 
 The version of the final delivery of QualiTrack. A major version by decision of the team: the screens, the texts and

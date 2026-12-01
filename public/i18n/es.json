@@ -1972,6 +1972,7 @@
       "forbidden": "Tu cuenta no puede realizar esta acción.",
       "not-found": "No se encontró el equipo o el ambiente en este laboratorio.",
       "plan-limit": "El plan del laboratorio no permite más dispositivos IoT. Para registrar este, cambia de plan en Suscripción y facturación.",
+      "edge-gateway-full": "Ese Edge Gateway ya atiende la mayor cantidad de dispositivos IoT que puede. Elige otro Edge Gateway del ambiente.",
       "failed": "No se pudo completar la operación."
     }
   },
@@ -2133,19 +2134,31 @@
       }
     }
   },
+  "edge-gateway-choice": {
+    "title": "Edge Gateway",
+    "field": "Edge Gateway",
+    "none": "Sin Edge Gateway",
+    "served": "Dispositivos IoT que atiende",
+    "load": "{{count}} de {{max}} dispositivos",
+    "hint": "El Edge del Edge Gateway elegido recibe este dispositivo. Cualquier Edge Gateway del ambiente atiende hasta {{max}} dispositivos.",
+    "no-gateways": "Este ambiente aún no tiene un Edge Gateway. Ubica uno en el ambiente para elegirlo aquí.",
+    "requires-location": "Ubica el dispositivo en un ambiente para elegir el Edge Gateway que lo atiende.",
+    "unchanged": "El dispositivo ya tiene esta elección.",
+    "save": "Guardar Edge Gateway"
+  },
   "environment-equipment": {
     "title": "Equipos del ambiente",
     "subtitle": "Edge Gateways, dispositivos IoT y equipos ubicados en este ambiente.",
     "open": "Ver los equipos y dispositivos de este ambiente",
     "view-in-list": "Ver en la lista de equipos",
     "coverage-error": "No se pudo leer la cobertura de Edge Gateways de este ambiente. Sus dispositivos y equipos se listan abajo.",
-    "uncovered-warning": "{{count}} dispositivo(s) IoT no tienen Edge Gateway, así que sus lecturas no llegan a QualiTrack. Cada Edge Gateway cubre hasta {{max}} dispositivos.",
+    "uncovered-warning": "{{count}} dispositivo(s) IoT no tienen un Edge Gateway operativo que los atienda, así que sus lecturas no llegan a QualiTrack. Elige el Edge Gateway de cada dispositivo en su detalle; cada Edge Gateway atiende hasta {{max}} dispositivos.",
     "summary": {
       "uncovered": "Dispositivos sin Edge Gateway"
     },
     "gateways": {
       "title": "Edge Gateways",
-      "hint": "Los dispositivos IoT se reparten automáticamente, hasta {{max}} por Edge Gateway, en orden de registro.",
+      "hint": "Cada dispositivo IoT lo atiende el Edge Gateway elegido en su detalle, hasta {{max}} por Edge Gateway.",
       "load": "Dispositivos cubiertos",
       "capacity": "{{count}} de {{max}}",
       "empty": "Este ambiente aún no tiene un Edge Gateway."

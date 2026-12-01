@@ -108,6 +108,14 @@ export class Equipment implements BaseEntity {
   firmwareVersion: string | null;
 
   /**
+   * The identifier of the Edge Gateway of its environment that serves the IoT device (US114).
+   *
+   * @remarks
+   * It is `null` while no Edge Gateway serves the device, and always for equipment that is not an IoT device.
+   */
+  edgeGatewayId: number | null;
+
+  /**
    * The creation date of the equipment record.
    *
    * @remarks
@@ -130,6 +138,7 @@ export class Equipment implements BaseEntity {
    * @param params.deviceType - The IoT device type, or `null` if the equipment sends no telemetry.
    * @param params.sensorExternalId - The identifier with which Edge recognises the device, or `null`.
    * @param params.firmwareVersion - The firmware version, or `null`.
+   * @param params.edgeGatewayId - The Edge Gateway that serves the IoT device; `null` when omitted.
    * @param params.createdAt - The creation date of the equipment record.
    */
   constructor(params: {
@@ -144,6 +153,7 @@ export class Equipment implements BaseEntity {
     deviceType: IotDeviceType | null;
     sensorExternalId: string | null;
     firmwareVersion: string | null;
+    edgeGatewayId?: number | null;
     createdAt: string;
   }) {
     this.id = params.id;
@@ -157,6 +167,7 @@ export class Equipment implements BaseEntity {
     this.deviceType = params.deviceType;
     this.sensorExternalId = params.sensorExternalId;
     this.firmwareVersion = params.firmwareVersion;
+    this.edgeGatewayId = params.edgeGatewayId ?? null;
     this.createdAt = params.createdAt;
   }
 
