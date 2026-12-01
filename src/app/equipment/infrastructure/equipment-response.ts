@@ -69,6 +69,9 @@ export interface EquipmentResource extends BaseResource {
   /** The firmware version installed on the device, or `null` if unknown or not applicable. */
   firmwareVersion: string | null;
 
+  /** The identifier of the Edge Gateway that serves the IoT device, or `null` when none does. */
+  edgeGatewayId?: number | null;
+
   /**
    * The creation date of the equipment record.
    *

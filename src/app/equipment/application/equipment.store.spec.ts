@@ -106,6 +106,61 @@ describe('EquipmentStore', () => {
 
     expect(store.bpmConfigs()).toEqual([]);
   });
+
+  /** The container monitor as the API returns it, served by an Edge Gateway or by none. */
+  const containerResource = (id: number, edgeGatewayId: number | null) => ({
+    id, laboratoryId: 42, environmentId: 1, name: `Contenedor ${id}`, type: 'CONTAINER_MONITOR', model: 'ESP32-S3',
+    serialNumber: `SN-CTN-${id}`, status: 'OPERATIONAL', deviceType: 'CONTAINER_MONITOR',
+    sensorExternalId: `ESP32-CTN-${id}`, firmwareVersion: '2.1.0', edgeGatewayId,
+  });
+
+  it('chooses the Edge Gateway that serves an IoT device and counts it in its load (US114)', async () => {
+    const { store, http } = setUp();
+
+    const chosen = store.chooseEdgeGateway(container(3), 30);
+    const request = http.expectOne((call) => call.url.endsWith('/laboratories/42/environments/1/iot-devices/3/edge-gateway'));
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ edgeGatewayId: 30 });
+    request.flush(containerResource(3, 30));
+
+    expect((await chosen)?.edgeGatewayId).toBe(30);
+    expect(store.edgeGatewayLoad(30)).toBe(1);
+    expect(store.edgeGatewayLoad(31)).toBe(0);
+  });
+
+  it('leaves an IoT device without an Edge Gateway', async () => {
+    const { store, http } = setUp();
+
+    const released = store.chooseEdgeGateway(new Equipment({ ...container(3), edgeGatewayId: 30 }), null);
+    const request = http.expectOne((call) => call.url.endsWith('/environments/1/iot-devices/3/edge-gateway'));
+    expect(request.request.method).toBe('DELETE');
+    request.flush(containerResource(3, null));
+
+    expect((await released)?.edgeGatewayId).toBeNull();
+  });
+
+  it('does not choose an Edge Gateway for a device that is not located', async () => {
+    const { store, http } = setUp();
+
+    expect(await store.chooseEdgeGateway(new Equipment({ ...container(3), environmentId: null }), 30)).toBeNull();
+    http.expectNone(() => true);
+  });
+
+  it('lists the Edge Gateways located in an environment', async () => {
+    const { store, http } = setUp();
+    store.loadEquipment();
+    http.expectOne((call) => call.url.endsWith('/laboratories/42/equipments')).flush([
+      { ...autoclave, id: 30, name: 'Edge Gateway 30', type: 'EDGE_GATEWAY', environmentId: 1 },
+      { ...autoclave, id: 31, name: 'Edge Gateway 31', type: 'EDGE_GATEWAY', environmentId: 2 },
+      containerResource(3, 30),
+      autoclave,
+    ]);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(store.edgeGatewaysIn(1).map((gateway) => gateway.id)).toEqual([30]);
+    expect(store.edgeGatewaysIn(null)).toEqual([]);
+    expect(store.edgeGatewayLoad(30)).toBe(1);
+  });
 });
 
 describe('equipmentError', () => {
@@ -116,6 +171,11 @@ describe('equipmentError', () => {
     expect(equipmentError(conflict('The plan of the laboratory allows 5 IoT devices and 5 are already registered'))).toBe(
       'equipment.errors.plan-limit',
     );
+  });
+
+  it('tells in the language of the page that the Edge Gateway serves the most devices it can', () => {
+    expect(equipmentError(conflict('Edge Gateway 30 already serves 15 IoT devices, the most one Edge Gateway serves')))
+      .toBe('equipment.errors.edge-gateway-full');
   });
 
   it('keeps the message of the platform for other conflicts', () => {

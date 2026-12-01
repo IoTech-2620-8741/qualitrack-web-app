@@ -68,8 +68,8 @@ export class EquipmentAssembler implements BaseAssembler<
    *
    * The resource `laboratoryId` is mapped to the entity `labId`. The status and
    * device type are cast to `EquipmentStatus` and `IotDeviceType`. When the
-   * optional fields are missing, `environmentId`, `deviceType`, `sensorExternalId`
-   * and `firmwareVersion` default to `null`, and `createdAt` defaults to an empty string.
+   * optional fields are missing, `environmentId`, `deviceType`, `sensorExternalId`,
+   * `firmwareVersion` and `edgeGatewayId` default to `null`, and `createdAt` defaults to an empty string.
    *
    * @param resource - The equipment resource received from the API.
    * @returns An Equipment domain entity.
@@ -87,6 +87,7 @@ export class EquipmentAssembler implements BaseAssembler<
       deviceType: (resource.deviceType ?? null) as IotDeviceType | null,
       sensorExternalId: resource.sensorExternalId ?? null,
       firmwareVersion: resource.firmwareVersion ?? null,
+      edgeGatewayId: resource.edgeGatewayId ?? null,
       createdAt: resource.createdAt ?? ''
     });
   }
@@ -115,6 +116,7 @@ export class EquipmentAssembler implements BaseAssembler<
       deviceType: entity.deviceType,
       sensorExternalId: entity.sensorExternalId,
       firmwareVersion: entity.firmwareVersion,
+      edgeGatewayId: entity.edgeGatewayId,
       createdAt: entity.createdAt,
     } as EquipmentResource;
   }

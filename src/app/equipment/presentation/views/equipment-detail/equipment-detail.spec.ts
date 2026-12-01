@@ -87,6 +87,7 @@ describe('EquipmentDetail', () => {
     equipment: object = gateway,
     profile: object | null | 'pending' | 'failure' = null,
     keyIssued = false,
+    laboratoryEquipment: object[] = [],
   ) {
     localStorage.setItem('token', 'test.' + btoa(JSON.stringify({ exp: Date.now() / 1000 + 3600 })) + '.test');
     localStorage.setItem('userId', '27');
@@ -127,6 +128,8 @@ describe('EquipmentDetail', () => {
             else if (profile === 'pending') continue;
             else if (profile) request.flush(profile);
             else request.flush({ message: 'Profile not found' }, { status: 404, statusText: 'Not Found' });
+          } else if (url.endsWith('/laboratories/42/equipments')) {
+            request.flush(laboratoryEquipment);
           } else {
             request.flush([]);
           }
@@ -186,6 +189,42 @@ describe('EquipmentDetail', () => {
     expect(element.textContent).toContain('Edge Gateway almacén');
     expect(keyRequests).toEqual([]);
     expect(element.textContent).not.toContain('edge-gateway.api-key.title');
+  });
+
+  it('chooses the Edge Gateway of its environment that serves an IoT device (US114)', async () => {
+    const edge = (id: number, environmentId: number) =>
+      ({ ...gateway, id, name: `Edge Gateway ${id}`, sensorExternalId: `EDGE-${id}`, environmentId });
+    const served = { ...containerMonitor, edgeGatewayId: 30 };
+    const { element, fixture, http } = await open('ROLE_QA_MANAGER', served, null, false,
+      [edge(30, 1), edge(31, 1), edge(32, 2), served]);
+    const component = fixture.componentInstance as unknown as { edgeGatewayForm: import('@angular/forms').FormGroup };
+    expect(component.edgeGatewayForm.value).toEqual({ edgeGatewayId: 30 });
+    expect(element.textContent).toContain('Edge Gateway 30 (EDGE-30)');
+    expect(element.textContent).not.toContain('Edge Gateway 32');
+
+    const save = [...element.querySelectorAll<HTMLButtonElement>('form.inline-form button[type="submit"]')]
+      .find((button) => button.textContent?.includes('edge-gateway-choice.save'))!;
+    save.click();
+    fixture.detectChanges();
+    expect(element.textContent).toContain('edge-gateway-choice.unchanged');
+    expect(http.match((request) => request.method !== 'GET')).toEqual([]);
+
+    component.edgeGatewayForm.setValue({ edgeGatewayId: 31 });
+    save.click();
+    const request = http.expectOne((call) => call.url.endsWith('/environments/1/iot-devices/5/edge-gateway'));
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ edgeGatewayId: 31 });
+    request.flush({ ...containerMonitor, edgeGatewayId: 31 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.edgeGatewayForm.value).toEqual({ edgeGatewayId: 31 });
+    expect(element.textContent).toContain('Edge Gateway 31 (EDGE-31)');
+  });
+
+  it('asks to locate an IoT device before choosing its Edge Gateway', async () => {
+    const { element } = await open('ROLE_QA_MANAGER', { ...containerMonitor, environmentId: null });
+    expect(element.textContent).toContain('edge-gateway-choice.requires-location');
   });
 
   it('starts the location form on the environment where the equipment is', async () => {
