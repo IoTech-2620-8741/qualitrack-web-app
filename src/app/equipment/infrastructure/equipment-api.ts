@@ -256,6 +256,22 @@ export class EquipmentApi extends BaseApi {
   }
 
   /**
+   * Chooses the Edge Gateway of the environment that serves an IoT device, or leaves it without one (TS111).
+   *
+   * @param laboratoryId - The identifier of the laboratory.
+   * @param environmentId - The identifier of the environment where the device is located.
+   * @param deviceId - The identifier of the IoT device.
+   * @param edgeGatewayId - The Edge Gateway that serves the device, or `null` to leave it without one.
+   * @returns An observable that emits the device with its Edge Gateway.
+   */
+  chooseEdgeGateway(laboratoryId: number, environmentId: number, deviceId: number,
+                    edgeGatewayId: number | null): Observable<Equipment> {
+    return edgeGatewayId === null
+      ? this._equipmentEndpoint.releaseEdgeGateway(laboratoryId, environmentId, deviceId)
+      : this._equipmentEndpoint.assignEdgeGateway(laboratoryId, environmentId, deviceId, { edgeGatewayId });
+  }
+
+  /**
    * Registers a change of operational status (TS34).
    *
    * @param laboratoryId - The identifier of the laboratory.

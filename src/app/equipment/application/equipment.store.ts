@@ -51,6 +51,8 @@ export function equipmentError(error: unknown): string {
     : null;
   // The platform refuses an IoT device beyond the allowance of the plan with 409; told in the language of the page.
   if (status === 409 && /allows \d+ IoT devices/.test(text ?? '')) return 'equipment.errors.plan-limit';
+  // An Edge Gateway that already serves the most devices it can is refused with 409 (US114).
+  if (status === 409 && /already serves \d+ IoT devices/.test(text ?? '')) return 'equipment.errors.edge-gateway-full';
   if (error instanceof ApiError) return error.details || error.message;
   if (error instanceof HttpErrorResponse) return error.error?.details || error.error?.message || 'equipment.errors.failed';
   return 'equipment.errors.failed';
@@ -180,6 +182,28 @@ export class EquipmentStore {
   /** Edge Gateways of the laboratory, which send the telemetry of the IoT devices to the cloud. */
   readonly edgeGateways = computed(() => this._equipmentList().filter((equipment) => equipment.isEdgeGateway));
 
+  /**
+   * Edge Gateways located in an environment, which can serve its IoT devices (US114).
+   *
+   * @param environmentId - The environment, or `null` for none.
+   * @returns The Edge Gateways of the environment, or none when there is no environment.
+   */
+  edgeGatewaysIn(environmentId: number | null): Equipment[] {
+    if (environmentId === null) return [];
+    return this.edgeGateways().filter((gateway) => gateway.environmentId === environmentId);
+  }
+
+  /**
+   * IoT devices the user assigned to an Edge Gateway; it takes devices while it has fewer than
+   * `MAX_DEVICES_PER_EDGE_GATEWAY` (US114).
+   *
+   * @param gatewayId - The identifier of the Edge Gateway.
+   * @returns How many IoT devices of the laboratory it serves.
+   */
+  edgeGatewayLoad(gatewayId: number): number {
+    return this.iotDevices().filter((device) => device.edgeGatewayId === gatewayId).length;
+  }
+
   /** Equipment that is neither an IoT device nor an Edge Gateway, used in manufacturing processes. */
   readonly processEquipment = computed(() =>
     this._equipmentList().filter((equipment) => !equipment.isIotDevice && !equipment.isEdgeGateway),
@@ -298,10 +322,12 @@ export class EquipmentStore {
    *
    * @param command - The data of the device to register.
    * @param environmentId - The environment where the device will be located, or `null` to leave it unlocated.
-   * @returns The device, or null when it could not be registered. When the association fails the
-   * device stays registered and the error explains why it was not located.
+   * @param edgeGatewayId - The Edge Gateway of that environment that serves the device (US114), or `null` for none.
+   * @returns The device, or null when it could not be registered. When the association or the choice of the Edge
+   * Gateway fails the device stays registered and the error explains why.
    */
-  async registerDevice(command: RegisterIotDeviceCommand, environmentId: number | null): Promise<Equipment | null> {
+  async registerDevice(command: RegisterIotDeviceCommand, environmentId: number | null,
+                       edgeGatewayId: number | null = null): Promise<Equipment | null> {
     const device = await this.save(async () => {
       const registered = await firstValueFrom(this.api.registerDevice(this.laboratoryId, command.deviceType, {
         name: command.name.trim(),
@@ -314,7 +340,34 @@ export class EquipmentStore {
       return registered;
     });
     if (!device || environmentId === null) return device;
-    return (await this.assignToEnvironment(device, environmentId)) ?? device;
+    const located = await this.assignToEnvironment(device, environmentId);
+    if (!located) return device;
+    if (edgeGatewayId === null) return located;
+    return (await this.chooseEdgeGateway(located, edgeGatewayId)) ?? located;
+  }
+
+  /**
+   * Chooses the Edge Gateway of its environment that serves an IoT device, or leaves it without one (US114).
+   *
+   * @remarks
+   * Any Edge Gateway of the environment takes devices while it serves fewer than `MAX_DEVICES_PER_EDGE_GATEWAY`;
+   * the Edge of that Gateway receives the device in its next synchronization of the registry. A refusal is exposed
+   * through `error`.
+   *
+   * @param device - The IoT device; it must be located in an environment.
+   * @param edgeGatewayId - An Edge Gateway of the same environment, or `null` to leave the device without one.
+   * @returns The device with its Edge Gateway, or `null` when it is not located or the operation failed.
+   */
+  async chooseEdgeGateway(device: Equipment, edgeGatewayId: number | null): Promise<Equipment | null> {
+    if (device.environmentId === null) return null;
+    const environmentId = device.environmentId;
+    return this.save(async () => {
+      const updated = await firstValueFrom(
+        this.api.chooseEdgeGateway(this.laboratoryId, environmentId, device.id, edgeGatewayId),
+      );
+      this.replace(updated);
+      return updated;
+    });
   }
 
   /**
