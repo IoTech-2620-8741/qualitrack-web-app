@@ -76,12 +76,28 @@
                   <label>{{ 'device-form.fields.firmware' | translate }}</label>
                   <p>{{ current.firmwareVersion || '-' }}</p>
                 </div>
+
+                <div class="info-item">
+                  <label>{{ 'edge-gateway-choice.field' | translate }}</label>
+                  <p>
+                    @if (current.edgeGatewayId !== null) {
+                      <a [routerLink]="['/equipments', current.edgeGatewayId]">{{ edgeGatewayName(current.edgeGatewayId) }}</a>
+                    } @else {
+                      {{ 'edge-gateway-choice.none' | translate }}
+                    }
+                  </p>
+                </div>
               }
 
               @if (current.isEdgeGateway) {
                 <div class="info-item">
                   <label>{{ 'device-form.fields.identifier' | translate }}</label>
                   <p>{{ current.sensorExternalId || '-' }}</p>
+                </div>
+
+                <div class="info-item">
+                  <label>{{ 'edge-gateway-choice.served' | translate }}</label>
+                  <p>{{ 'edge-gateway-choice.load' | translate: { count: store.edgeGatewayLoad(current.id), max: maxDevicesPerGateway } }}</p>
                 </div>
               }
             </mat-card-content>
@@ -176,6 +192,44 @@
                     {{ (current.isLocated ? 'equipment-detail.location.move' : 'equipment-detail.location.associate') | translate }}
                   </button>
                 </form>
+              </mat-card-content>
+            </mat-card>
+          }
+
+          @if (current.isIotDevice && store.canManage()) {
+            <mat-card appearance="outlined">
+              <mat-card-header>
+                <mat-card-title>{{ 'edge-gateway-choice.title' | translate }}</mat-card-title>
+                <mat-card-subtitle>{{ 'edge-gateway-choice.hint' | translate: { max: maxDevicesPerGateway } }}</mat-card-subtitle>
+              </mat-card-header>
+              <mat-card-content>
+                @if (!current.isLocated) {
+                  <p class="empty-msg">{{ 'edge-gateway-choice.requires-location' | translate }}</p>
+                } @else if (store.edgeGatewaysIn(current.environmentId).length === 0) {
+                  <p class="empty-msg">{{ 'edge-gateway-choice.no-gateways' | translate }}</p>
+                } @else {
+                  <form class="inline-form" [formGroup]="edgeGatewayForm" (ngSubmit)="onChooseEdgeGateway(current)">
+                    <mat-form-field appearance="outline" class="grow">
+                      <mat-label>{{ 'edge-gateway-choice.field' | translate }}</mat-label>
+                      <mat-select formControlName="edgeGatewayId">
+                        <mat-option [value]="null">{{ 'edge-gateway-choice.none' | translate }}</mat-option>
+                        @for (gateway of store.edgeGatewaysIn(current.environmentId); track gateway.id) {
+                          <mat-option [value]="gateway.id" [disabled]="isFull(current, gateway.id)">
+                            {{ gateway.name }} ({{ gateway.sensorExternalId }}) ·
+                            {{ 'edge-gateway-choice.load' | translate: { count: store.edgeGatewayLoad(gateway.id), max: maxDevicesPerGateway } }}
+                          </mat-option>
+                        }
+                      </mat-select>
+                      @if (edgeGatewayForm.controls.edgeGatewayId.hasError('unchanged')) {
+                        <mat-error>{{ 'edge-gateway-choice.unchanged' | translate }}</mat-error>
+                      }
+                    </mat-form-field>
+                    <button mat-flat-button class="primary-btn" type="submit" [disabled]="store.saving()">
+                      <mat-icon>router</mat-icon>
+                      {{ 'edge-gateway-choice.save' | translate }}
+                    </button>
+                  </form>
+                }
               </mat-card-content>
             </mat-card>
           }

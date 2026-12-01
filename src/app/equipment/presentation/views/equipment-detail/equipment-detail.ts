@@ -22,6 +22,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { EquipmentStore } from '../../../application/equipment.store';
+import { MAX_DEVICES_PER_EDGE_GATEWAY } from '../../../domain/model/edge-gateway-coverage.entity';
 import { EdgeGatewayApiKey } from '../../../domain/model/edge-gateway-api-key';
 import { Equipment } from '../../../domain/model/equipment.entity';
 import { EQUIPMENT_STATUSES, EquipmentStatus } from '../../../domain/model/equipment-status';
@@ -37,7 +38,8 @@ import { EdgeGatewayApiKeyDialog } from '../../components/edge-gateway-api-key-d
  * @remarks
  * The limits of process equipment are its BPM parameters, and those of an IoT device are the
  * thresholds of the environmental profile that monitors it, which Tracking owns; an Edge Gateway
- * has neither. For an Edge Gateway the detail also tells whether its API key was already issued
+ * has neither. A quality manager chooses the Edge Gateway of its environment that serves an IoT device (US114), and
+ * the detail of an Edge Gateway tells how many devices it serves. For an Edge Gateway the detail also tells whether its API key was already issued
  * and lets a quality manager generate it. The key is shown once in a dialog and is not kept
  * anywhere else.
  */
@@ -94,6 +96,13 @@ export class EquipmentDetail implements OnInit {
     environmentId: this.fb.control<number | null>(null, Validators.required),
   });
 
+  protected readonly maxDevicesPerGateway = MAX_DEVICES_PER_EDGE_GATEWAY;
+
+  /** Edge Gateway of its environment that serves the IoT device (US114); `null` leaves it without one. */
+  protected readonly edgeGatewayForm = this.fb.group({
+    edgeGatewayId: this.fb.control<number | null>(null),
+  });
+
   protected readonly statusForm = this.fb.group({
     status: this.fb.control<EquipmentStatus | null>(null, Validators.required),
     reason: this.fb.control<string | null>(null, [notBlankValidator, Validators.maxLength(500)]),
@@ -117,6 +126,30 @@ export class EquipmentDetail implements OnInit {
     if (environmentId === null) return null;
     const environment = this.store.environments().find((item) => item.id === environmentId);
     return environment ? `${environment.code} - ${environment.name}` : `#${environmentId}`;
+  }
+
+  /** Name and identifier of an Edge Gateway of the laboratory, or `null` when it is not known. */
+  protected edgeGatewayName(gatewayId: number | null): string | null {
+    if (gatewayId === null) return null;
+    const gateway = this.store.edgeGateways().find((item) => item.id === gatewayId);
+    return gateway ? `${gateway.name} (${gateway.sensorExternalId})` : `#${gatewayId}`;
+  }
+
+  /** An Edge Gateway takes no more devices once it serves `MAX_DEVICES_PER_EDGE_GATEWAY`, unless it serves this one. */
+  protected isFull(device: Equipment, gatewayId: number): boolean {
+    return device.edgeGatewayId !== gatewayId && this.store.edgeGatewayLoad(gatewayId) >= MAX_DEVICES_PER_EDGE_GATEWAY;
+  }
+
+  protected async onChooseEdgeGateway(device: Equipment): Promise<void> {
+    // The button stays usable; pressing it with nothing to change says so
+    const control = this.edgeGatewayForm.controls.edgeGatewayId;
+    if (control.value === device.edgeGatewayId) {
+      control.setErrors({ unchanged: true });
+      control.markAsTouched();
+      return;
+    }
+    const updated = await this.store.chooseEdgeGateway(device, control.value);
+    if (updated) this.edgeGatewayForm.reset({ edgeGatewayId: updated.edgeGatewayId });
   }
 
   /** An environment keeps a single environmental device (US52). */
@@ -147,6 +180,8 @@ export class EquipmentDetail implements OnInit {
     if (!located) return;
     this.locationNotice.set(null);
     this.locationForm.reset({ environmentId: located.environmentId });
+    // A device that changes environment leaves the Edge Gateway of the previous one
+    this.edgeGatewayForm.reset({ edgeGatewayId: located.edgeGatewayId });
     // A device that changes environment follows the profile of the new one; reading it right away keeps the old
     // thresholds from showing next to the link to the new environment while the maintenance history loads
     const profile = this.store.loadMonitoringProfile(located);
@@ -226,8 +261,9 @@ export class EquipmentDetail implements OnInit {
   private async load(id: number): Promise<void> {
     const equipment = await this.store.loadEquipmentById(id);
     if (!equipment) return;
-    // The location form starts on the environment where the equipment is
+    // The location form starts on the environment where the equipment is, and the Edge Gateway form on its Gateway
     this.locationForm.reset({ environmentId: equipment.environmentId });
+    this.edgeGatewayForm.reset({ edgeGatewayId: equipment.edgeGatewayId });
     // The limits of an IoT device are the thresholds of its environmental profile; BPM limits are for process equipment
     if (equipment.isIotDevice) void this.store.loadMonitoringProfile(equipment);
     else if (!equipment.isEdgeGateway) this.store.loadBpmConfig(id);
