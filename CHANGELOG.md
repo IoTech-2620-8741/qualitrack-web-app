@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-05
+
+### Changed
+
+- Tracking & Telemetry (tracking): the history of a device shows its readings and, for a container monitor, its automatic actions in one table, with a switch between them that tells how many there are of each. Both lists go from the most recent record to the oldest; the chart keeps the order of time. Before, the readings and the actions were two tables, one under the other, from the oldest record (#143).
+
+- Reports & KPIs (ra): the audit log goes from the most recent action to the oldest, and Performed by shows the photo and the name of who performed each action: a staff member of the laboratory or the signed-in user. An account nobody in the laboratory has is shown as User #id. Before, it showed only the number of the account (#143).
+
 ## [3.1.0] - 2026-12-01
 
 ### Changed
