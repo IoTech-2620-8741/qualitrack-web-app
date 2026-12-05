@@ -90,54 +90,70 @@
               }
             }
 
-            <h2>{{ 'tracking.history.readings' | translate }} ({{ history.measurements.length }})</h2>
-            @if (history.measurements.length) {
-              <div class="table-card">
-                <table class="data-table">
-                  <thead>
-                    <tr>
-                      <th>{{ 'tracking.history.moment' | translate }}</th>
-                      <th>{{ 'tracking.history.metric' | translate }}</th>
-                      <th>{{ 'tracking.history.value' | translate }}</th>
-                      <th>{{ 'tracking.history.state' | translate }}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (reading of readingPage.rows(); track reading.id) {
+            <!-- One table for the records of the period: the readings, or the automatic actions of a container monitor -->
+            <div class="records-heading">
+              @if (hasActions()) {
+                <h2>{{ 'tracking.history.records' | translate }}</h2>
+                <mat-button-toggle-group [hideSingleSelectionIndicator]="true" [value]="shownRecords()"
+                                         (change)="recordView.set($event.value)"
+                                         [attr.aria-label]="'tracking.history.records' | translate">
+                  <mat-button-toggle value="readings">
+                    {{ 'tracking.history.readings' | translate }} ({{ history.measurements.length }})
+                  </mat-button-toggle>
+                  <mat-button-toggle value="actions">
+                    {{ 'tracking.history.actions' | translate }} ({{ history.actuationEvents.length }})
+                  </mat-button-toggle>
+                </mat-button-toggle-group>
+              } @else {
+                <h2>{{ 'tracking.history.readings' | translate }} ({{ history.measurements.length }})</h2>
+              }
+            </div>
+            @if (shownRecords() === 'readings') {
+              @if (history.measurements.length) {
+                <div class="table-card">
+                  <table class="data-table">
+                    <thead>
                       <tr>
-                        <td [attr.data-label]="'tracking.history.moment' | translate">{{ reading.measuredAt | dateTime }}</td>
-                        <td [attr.data-label]="'tracking.history.metric' | translate">{{ 'tracking.metrics.' + reading.metric | translate }}</td>
-                        <td [attr.data-label]="'tracking.history.value' | translate">
-                          @if (reading.metric === 'RFID_TAG') {
-                            <span class="tag">{{ reading.textValue }}</span>
-                          } @else if (reading.metric === 'MOTION') {
-                            {{ (reading.value === 1 ? 'tracking.history.motion-detected' : 'tracking.history.motion-clear') | translate }}
-                          } @else {
-                            {{ reading.value | number: '1.0-2' }} {{ reading.unit }}
-                          }
-                        </td>
-                        <td [attr.data-label]="'tracking.history.state' | translate">
-                          @if (reading.state) {
-                            <span [class]="'state ' + reading.state.toLowerCase()">{{ 'tracking.states.' + reading.state | translate }}</span>
-                            @if (reading.thresholdValue !== null) {
-                              <small>{{ 'tracking.history.limit' | translate: { value: (reading.thresholdValue | number: '1.0-2'), unit: reading.unit } }}</small>
-                            }
-                          } @else {
-                            <span class="muted">—</span>
-                          }
-                        </td>
+                        <th>{{ 'tracking.history.moment' | translate }}</th>
+                        <th>{{ 'tracking.history.metric' | translate }}</th>
+                        <th>{{ 'tracking.history.value' | translate }}</th>
+                        <th>{{ 'tracking.history.state' | translate }}</th>
                       </tr>
-                    }
-                  </tbody>
-                </table>
-                <app-table-paginator [page]="readingPage" />
-              </div>
+                    </thead>
+                    <tbody>
+                      @for (reading of readingPage.rows(); track reading.id) {
+                        <tr>
+                          <td [attr.data-label]="'tracking.history.moment' | translate">{{ reading.measuredAt | dateTime }}</td>
+                          <td [attr.data-label]="'tracking.history.metric' | translate">{{ 'tracking.metrics.' + reading.metric | translate }}</td>
+                          <td [attr.data-label]="'tracking.history.value' | translate">
+                            @if (reading.metric === 'RFID_TAG') {
+                              <span class="tag">{{ reading.textValue }}</span>
+                            } @else if (reading.metric === 'MOTION') {
+                              {{ (reading.value === 1 ? 'tracking.history.motion-detected' : 'tracking.history.motion-clear') | translate }}
+                            } @else {
+                              {{ reading.value | number: '1.0-2' }} {{ reading.unit }}
+                            }
+                          </td>
+                          <td [attr.data-label]="'tracking.history.state' | translate">
+                            @if (reading.state) {
+                              <span [class]="'state ' + reading.state.toLowerCase()">{{ 'tracking.states.' + reading.state | translate }}</span>
+                              @if (reading.thresholdValue !== null) {
+                                <small>{{ 'tracking.history.limit' | translate: { value: (reading.thresholdValue | number: '1.0-2'), unit: reading.unit } }}</small>
+                              }
+                            } @else {
+                              <span class="muted">—</span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                  <app-table-paginator [page]="readingPage" />
+                </div>
+              } @else {
+                <p class="muted">{{ 'tracking.history.no-readings' | translate }}</p>
+              }
             } @else {
-              <p class="muted">{{ 'tracking.history.no-readings' | translate }}</p>
-            }
-
-            @if (history.device.deviceType === 'CONTAINER_MONITOR') {
-              <h2>{{ 'tracking.history.actions' | translate }} ({{ history.actuationEvents.length }})</h2>
               @if (history.actuationEvents.length) {
                 <div class="table-card">
                   <table class="data-table">

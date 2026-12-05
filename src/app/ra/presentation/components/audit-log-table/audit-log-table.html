@@ -42,9 +42,22 @@
         {{ 'audit-log.table.performed-by' | translate }}
       </th>
       <td mat-cell [attr.data-label]="'audit-log.table.performed-by' | translate" *matCellDef="let row">
+        <!-- Who performed the action: their photo and name, or the account number when nobody here has it -->
         <div class="user-chip">
-          <mat-icon class="user-icon">account_circle</mat-icon>
-          {{ row.performedBy }}
+          @if (row.person; as person) {
+            <app-staff-avatar
+              [laboratoryId]="laboratoryId()"
+              [staffId]="person.staffId"
+              [name]="person.name"
+              [photoUrl]="person.photoUrl"
+              [load]="loadPhotos() && person.staffId !== null"
+              [size]="32"
+            />
+            <span class="user-name">{{ person.name }}</span>
+          } @else {
+            <mat-icon class="user-icon">account_circle</mat-icon>
+            {{ 'audit-log.table.unknown-user' | translate: { id: row.performedBy } }}
+          }
         </div>
       </td>
     </ng-container>

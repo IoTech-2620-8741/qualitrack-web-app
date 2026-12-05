@@ -92,11 +92,30 @@ export class TelemetryHistory implements OnInit {
       !(this.store.environmentId() !== null && !this.store.isLoading() && !this.store.devices().length),
   );
 
-  /** Page of the table shown; ten rows unless the person chooses more. */
-  protected readonly eventPage = paginate(() => this.store.history()?.actuationEvents ?? []);
+  /** Automatic actions of the period, the most recent first. */
+  protected readonly events = computed(() =>
+    newestFirst(this.store.history()?.actuationEvents ?? [], (event) => event.occurredAt),
+  );
+
+  /** Readings of the period, the most recent first. */
+  protected readonly readings = computed(() =>
+    newestFirst(this.store.history()?.measurements ?? [], (reading) => reading.measuredAt),
+  );
 
   /** Page of the table shown; ten rows unless the person chooses more. */
-  protected readonly readingPage = paginate(() => this.store.history()?.measurements ?? []);
+  protected readonly eventPage = paginate(() => this.events());
+
+  /** Page of the table shown; ten rows unless the person chooses more. */
+  protected readonly readingPage = paginate(() => this.readings());
+
+  /** Records the single table shows: the readings, or the automatic actions of a container monitor. */
+  protected readonly recordView = signal<'readings' | 'actions'>('readings');
+
+  /** Whether the device acts by itself, so its automatic actions can be shown. */
+  protected readonly hasActions = computed(() => this.store.history()?.device.deviceType === 'CONTAINER_MONITOR');
+
+  /** Table shown: the automatic actions only when the device has them to show. */
+  protected readonly shownRecords = computed(() => (this.hasActions() ? this.recordView() : 'readings'));
 
   protected readonly store = inject(TrackingStore);
   protected readonly iam = inject(IamStore);
@@ -361,4 +380,15 @@ export class TelemetryHistory implements OnInit {
 function toLocalInput(date: Date): string {
   const offset = date.getTimezoneOffset() * 60_000;
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+/**
+ * Orders records from the most recent to the oldest.
+ *
+ * @param records - Records in any order
+ * @param moment - Reads the ISO moment of a record
+ * @returns A new array, the most recent first
+ */
+function newestFirst<T>(records: readonly T[], moment: (record: T) => string): T[] {
+  return [...records].sort((a, b) => new Date(moment(b)).getTime() - new Date(moment(a)).getTime());
 }

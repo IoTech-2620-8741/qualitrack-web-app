@@ -62,4 +62,41 @@ describe('TelemetryHistory', () => {
     expect(component.periodError()).toBe(true);
     expect(loadHistory).not.toHaveBeenCalled();
   });
+
+  const history = (deviceType: string) => ({
+    device: { deviceType },
+    measurements: [
+      { id: 1, measuredAt: '2026-10-05T10:10:00Z' },
+      { id: 2, measuredAt: '2026-10-05T10:20:00Z' },
+      { id: 3, measuredAt: '2026-10-05T10:15:00Z' },
+    ],
+    actuationEvents: [
+      { id: 7, occurredAt: '2026-10-05T09:00:00Z' },
+      { id: 8, occurredAt: '2026-10-05T11:00:00Z' },
+    ],
+  });
+
+  type RecordsPage = {
+    readings(): { id: number }[];
+    events(): { id: number }[];
+    recordView: { set(value: 'readings' | 'actions'): void };
+    shownRecords(): string;
+  };
+
+  it('lists readings and automatic actions from the most recent, switching between them', () => {
+    const page = create() as unknown as RecordsPage;
+    vi.spyOn(TestBed.inject(TrackingStore), 'history').mockReturnValue(history('CONTAINER_MONITOR') as never);
+    expect(page.readings().map((reading) => reading.id)).toEqual([2, 3, 1]);
+    expect(page.events().map((event) => event.id)).toEqual([8, 7]);
+    expect(page.shownRecords()).toBe('readings');
+    page.recordView.set('actions');
+    expect(page.shownRecords()).toBe('actions');
+  });
+
+  it('shows only the readings of a device without automatic actions', () => {
+    const page = create() as unknown as RecordsPage;
+    vi.spyOn(TestBed.inject(TrackingStore), 'history').mockReturnValue(history('ENVIRONMENTAL_DEVICE') as never);
+    page.recordView.set('actions');
+    expect(page.shownRecords()).toBe('readings');
+  });
 });

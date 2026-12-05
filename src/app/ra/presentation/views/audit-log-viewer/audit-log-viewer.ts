@@ -23,7 +23,10 @@ import {
 } from '../../utils/report-period';
 import { AuditAction } from '../../../domain/model/audit-log-entry.entity';
 import {AuditLogTable} from '../../components/audit-log-table/audit-log-table';
-import {AuditLogQuery, toAuditLogRows} from '../../utils/audit-log-viewer.utils';
+import {AuditLogPerson, AuditLogQuery, toAuditLogRows} from '../../utils/audit-log-viewer.utils';
+import { IamStore } from '../../../../iam/application/iam.store';
+import { LaboratoryStore } from '../../../../laboratory/application/laboratory.store';
+import { ProfileStore } from '../../../../profile/application/profile.store';
 import {toSignal} from '@angular/core/rxjs-interop';
 import {ErrorBanner} from '../../../../shared/presentation/components/error-banner/error-banner';
 import {AuditLogFilters} from '../../components/audit-log-filters/audit-log-filters';
@@ -78,6 +81,35 @@ export class AuditLogViewerComponent implements OnInit {
    */
   protected readonly store = inject(RaStore);
   private readonly translate = inject(TranslateService);
+  protected readonly iam = inject(IamStore);
+  private readonly laboratory = inject(LaboratoryStore);
+  private readonly profiles = inject(ProfileStore);
+
+  /** Laboratory whose log is shown, to download the photos of its staff. */
+  protected readonly laboratoryId = this.iam.requireLaboratoryId();
+
+  /**
+   * People of the laboratory by user account, so each action says who performed it.
+   *
+   * @remarks
+   * Staff members with an account come from the staff list; the signed-in user, usually the quality manager who is
+   * not a staff member, from their own profile.
+   */
+  protected readonly people = computed(() => {
+    const people = new Map<number, AuditLogPerson>();
+    const userId = this.iam.currentUserId();
+    if (userId !== null) {
+      people.set(userId, {
+        name: this.profiles.profile()?.displayName ?? this.iam.currentUsername() ?? '#' + userId,
+        staffId: null,
+        photoUrl: this.profiles.photoUrl(),
+      });
+    }
+    for (const member of this.laboratory.staffList()) {
+      if (member.userId !== null) people.set(member.userId, { name: member.fullName, staffId: member.id, photoUrl: null });
+    }
+    return people;
+  });
 
   /** Se re-evalúa cuando cambia el idioma, para reformatear las fechas. */
   private readonly language = toSignal(this.translate.onLangChange, { initialValue: null });
@@ -90,7 +122,7 @@ export class AuditLogViewerComponent implements OnInit {
   /** Formatted rows ready for the table, recalculated if the language changes. */
   protected readonly rows = computed(() => {
     this.language();
-    return toAuditLogRows(this.store.auditLogs(), this.translate.currentLang() || 'en');
+    return toAuditLogRows(this.store.auditLogs(), this.translate.currentLang() || 'en', this.people());
   });
 
   /**
@@ -173,6 +205,8 @@ export class AuditLogViewerComponent implements OnInit {
    * Lifecycle hook that initializes the component by loading the default audit log collection.
    */
   ngOnInit(): void {
+    this.laboratory.loadStaff(this.laboratoryId);
+    this.profiles.ensureLoaded();
     this.loadLogs();
   }
 
