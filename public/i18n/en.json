@@ -1807,6 +1807,7 @@
       "critical-min": "Critical minimum",
       "no-thresholds": "This metric has no thresholds configured, so its readings are not classified.",
       "readings": "Readings",
+      "records": "Records of the period",
       "moment": "Date and time",
       "value": "Value",
       "state": "Condition",
