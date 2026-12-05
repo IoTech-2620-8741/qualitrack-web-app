@@ -91,6 +91,16 @@ export function emptyAuditLogFilters() {
   };
 }
 
+/** Person who performed an action, as the table shows them: photo and name. */
+export interface AuditLogPerson {
+  /** Name shown next to the photo. */
+  name: string;
+  /** Staff member whose photo can be downloaded, or null for someone outside the staff. */
+  staffId: number | null;
+  /** Photo already at hand, such as the one of the signed-in user. */
+  photoUrl: string | null;
+}
+
 /** View model for a row in the audit log table, pre-formatted for the UI. */
 export interface AuditLogRow {
   entry: AuditLogEntry;
@@ -100,6 +110,8 @@ export interface AuditLogRow {
   entityType: string;
   entityId: number;
   performedBy: number;
+  /** Who performed the action, or null when the account is not known to the laboratory. */
+  person: AuditLogPerson | null;
   action: AuditAction;
   timestamp: string;
 }
@@ -111,20 +123,24 @@ export interface AuditLogRow {
  * Date formatting is delegated to `Intl` with an explicit locale to ensure
  * consistency between the UI and the user's language.
  *
+ * The rows go from the most recent action to the oldest one.
+ *
  * @param entries - The raw audit log entries from the store
  * @param locale - The locale string for date formatting
+ * @param people - Known people by user account, to show who performed each action
  * @returns An array of formatted view models
- *//**
- * Transforma los entries del store en filas listas para pintar.
- * El formateo de fecha se delega a `Intl` con locale explícito (inyectado por el caller).
  */
 export function toAuditLogRows(
   entries: readonly AuditLogEntry[],
   locale: string,
+  people: ReadonlyMap<number, AuditLogPerson> = new Map(),
 ): AuditLogRow[] {
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: LABORATORY_TIME_ZONE });
   const timeFmt = new Intl.DateTimeFormat(locale, { timeStyle: 'medium', timeZone: LABORATORY_TIME_ZONE });
-  return entries.map((entry) => {
+  const newestFirst = [...entries].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+  return newestFirst.map((entry) => {
     const date = new Date(entry.timestamp);
     return {
       entry,
@@ -134,6 +150,7 @@ export function toAuditLogRows(
       entityType: entry.entityType,
       entityId: entry.entityId,
       performedBy: entry.performedBy,
+      person: people.get(entry.performedBy) ?? null,
       action: entry.action,
       timestamp: entry.timestamp,
     };

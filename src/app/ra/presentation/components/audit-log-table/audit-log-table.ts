@@ -7,6 +7,7 @@ import {AUDIT_LOG_COLUMNS, AuditLogRow} from '../../utils/audit-log-viewer.utils
 import {NgClass} from '@angular/common';
 import {EmptyState} from '../../../../shared/presentation/components/empty-state/empty-state';
 import { TablePaginator, paginate } from '../../../../shared/presentation/components/table-paginator/table-paginator';
+import { StaffAvatar } from '../../../../laboratory/presentation/components/staff-avatar/staff-avatar';
 
 /**
  * Pure presentation table for the Audit Log Viewer.
@@ -19,7 +20,7 @@ import { TablePaginator, paginate } from '../../../../shared/presentation/compon
 @Component({
   selector: 'app-audit-log-table',
   standalone: true,
-  imports: [TablePaginator, TranslatePipe, MatTableModule, MatIconModule, MatProgressSpinnerModule, NgClass, EmptyState],
+  imports: [TablePaginator, TranslatePipe, MatTableModule, MatIconModule, MatProgressSpinnerModule, NgClass, EmptyState, StaffAvatar],
   templateUrl: './audit-log-table.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './audit-log-table.css',
@@ -33,6 +34,12 @@ export class AuditLogTable {
 
   /** Indicates if the data is currently being fetched. */
   readonly loading = input(false);
+
+  /** Laboratory of the log, to download the photos of its staff. */
+  readonly laboratoryId = input<number | null>(null);
+
+  /** Whether the photos of the staff may be downloaded; only the quality manager reads their profiles. */
+  readonly loadPhotos = input(false);
 
   /** Column identifiers displayed in the data table. */
   protected readonly columns = AUDIT_LOG_COLUMNS;

@@ -1430,6 +1430,7 @@
       "action": "Acción",
       "entity": "Entidad",
       "performed-by": "Realizado Por",
+      "unknown-user": "Usuario #{{id}}",
       "details": "Detalles"
     }
   },
@@ -1806,6 +1807,7 @@
       "critical-min": "Mínimo crítico",
       "no-thresholds": "Esta métrica no tiene umbrales configurados, por eso sus lecturas no se clasifican.",
       "readings": "Lecturas",
+      "records": "Registros del periodo",
       "moment": "Fecha y hora",
       "value": "Valor",
       "state": "Condición",
