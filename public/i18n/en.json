@@ -1430,6 +1430,7 @@
       "action": "Action",
       "entity": "Entity",
       "performed-by": "Performed By",
+      "unknown-user": "User #{{id}}",
       "details": "Details"
     }
   },

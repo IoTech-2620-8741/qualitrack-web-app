@@ -17,7 +17,12 @@
         <app-error-banner [messageKey]="store.error()!" />
       }
 
-      <app-audit-log-table [rows]="rows()" [loading]="store.isLoading()" />
+      <app-audit-log-table
+        [rows]="rows()"
+        [loading]="store.isLoading()"
+        [laboratoryId]="laboratoryId"
+        [loadPhotos]="iam.canManageQuality()"
+      />
     </div>
   </app-page-header>
 </main>
